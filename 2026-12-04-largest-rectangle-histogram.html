@@ -385,6 +385,22 @@
   .fig .idx { font-family: var(--mono); font-size: 13px; font-weight: 600; fill: var(--dim); text-anchor: middle; }
   .fig .win { fill: var(--hl); mix-blend-mode: multiply; transition: x 520ms cubic-bezier(.45,.05,.25,1), width 520ms cubic-bezier(.45,.05,.25,1), opacity 260ms ease; }
 
+  /* bars: histogram bars, a dashed green rectangle overlay, pen label. */
+  .fig .bar .bar-val { font-family: var(--mono); font-size: 13px; font-weight: 600; fill: var(--dim); }
+  .fig .area { fill: var(--goodbg); fill-opacity: .6; stroke: var(--good); stroke-width: 2.6; stroke-dasharray: 6 4;
+    transition: x 520ms cubic-bezier(.45,.05,.25,1), y 520ms cubic-bezier(.45,.05,.25,1), width 520ms cubic-bezier(.45,.05,.25,1), height 520ms cubic-bezier(.45,.05,.25,1), opacity 260ms ease; }
+  .fig .area-lab { font-family: var(--pen); font-weight: 700; font-size: 17px; fill: var(--good); text-anchor: middle; transition: opacity 260ms ease; }
+
+  /* linked stack: blue outline while waiting on the stack, red dashed on
+     the step it is popped; the popped item lingers faded and struck. */
+  .fig .onstack rect { stroke: var(--blue); stroke-width: 3; }
+  .fig .popped rect { stroke: var(--red); stroke-width: 3; stroke-dasharray: 5 4; }
+  .fig .sitem { transition: opacity 260ms ease; }
+  .fig .sitem text { font-size: 18px; }
+  .fig .sitem .strike { stroke: var(--red); stroke-width: 2.4; stroke-linecap: round; opacity: 0; }
+  .fig .sitem.gone { opacity: .45; }
+  .fig .sitem.gone .strike { opacity: 1; }
+
   /* flow: ink boxes, chevron arrows, blue pen edge labels. Icons stroke
      in currentColor, so a lit/bad node tints its icon too. */
   .fig .fnode, .fig .fedge { transition: opacity 260ms ease; }
@@ -490,20 +506,27 @@
   <p class="pen">LeetCode 84 · Hard</p>
 </div>
 
-<!-- 2 · EXAMPLE (2 steps): kit array -->
+<!-- 2 · EXAMPLE (2 steps): the bars, then the answer drawn -->
 <div class="card" data-steps="1">
-  <div class="kit" data-kit="array" data-values="2,1,5,6,2,3" data-index
-       data-window="-,2-3" data-good="2@1, 3@1"></div>
+  <div class="kit" data-kit="bars" data-values="2,1,5,6,2,3" data-index
+       data-rect="-,2-3:5" data-rect-label="-,5 × 2 = 10" data-good="2@1, 3@1"></div>
   <div class="caption">
     <p class="pen blue" data-only="0">heights: 2 1 5 6 2 3</p>
-    <p class="pen good" data-only="1">height 5, width 2 → 10</p>
+    <p class="pen good" data-only="1">best: height 5, width 2</p>
   </div>
 </div>
 
-<!-- 3 · NAIVE (2 steps) -->
-<div class="card" data-steps="1">
-  <p class="claim">Every bar: stretch left, stretch right. <span class="hl">O(n²)</span>.</p>
-  <p class="sub" data-from="1">Use each bar as the height and walk out until something shorter stops you.</p>
+<!-- 3 · NAIVE (4 steps): one bar stretches out -->
+<div class="card" data-steps="3">
+  <div class="kit" data-kit="bars" data-values="2,1,5,6,2,3" data-index
+       data-ptr-i="blue|below|2" data-rect="2-2:5,2-2:5,2-3:5"
+       data-bad="1@1, 4@2"></div>
+  <div class="caption">
+    <p class="pen blue" data-only="0">take one bar as the height</p>
+    <p class="pen" data-only="1">left: 1 is shorter, stop</p>
+    <p class="pen" data-only="2">right: 6 fits, 2 stops it</p>
+    <p class="pen" data-only="3">every bar walks: O(n²)</p>
+  </div>
 </div>
 
 <!-- 4 · WHY IT FAILS -->
@@ -512,32 +535,48 @@
   <p class="sub">That times out.</p>
 </div>
 
-<!-- 5 · THE TURN (2 steps) -->
-<div class="card" data-steps="1">
-  <p class="claim">A bar's rectangle ends at the first <span class="hl">shorter</span> bar on each side.</p>
-  <p class="pen blue" data-from="1">so a short bar closes every taller one before it</p>
-</div>
-
-<!-- 6 · THE TURN IN MOTION (5 steps): kit stack -->
-<div class="card" data-steps="4">
-  <div class="kit" data-kit="stack" data-states="1,5|1,5,6|1,5|1|1,2"></div>
+<!-- 5 · THE TURN (3 steps): a rectangle's walls are the first shorter bars -->
+<div class="card" data-steps="2">
+  <div class="kit" data-kit="bars" data-values="2,1,5,6,2,3" data-index
+       data-rect="-,-,2-3:5" data-rect-label="-,-,5 × 2 = 10"
+       data-good="2@0" data-bad="1@1, 4@1"></div>
   <div class="caption">
-    <p class="pen blue" data-only="0">rising? just push</p>
-    <p class="pen blue" data-only="1">6 is taller: push</p>
-    <p class="pen" data-only="2">2 arrives: pop 6 → 6×1 = 6</p>
-    <p class="pen good" data-only="3">pop 5 → 5×2 = 10</p>
-    <p class="pen blue" data-only="4">push 2, keep scanning</p>
+    <p class="pen blue" data-only="0">bar 5's rectangle...</p>
+    <p class="pen" data-only="1">...ends at a shorter bar</p>
+    <p class="pen good" data-only="2">so a short bar closes it</p>
   </div>
 </div>
 
-<!-- 7 · CODE. 12 lines, no caption. -->
-<div class="card">
-  <pre class="code"><span class="ln"><span class="kw">var</span> st = <span class="kw">new</span> <span class="ty">ArrayDeque</span>&lt;<span class="ty">Integer</span>&gt;();</span><span class="ln"><span class="kw">int</span> best = <span class="num">0</span>; st.push(<span class="num">-1</span>);</span><span class="ln"><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt;= n; i++) {</span><span class="ln">  <span class="kw">int</span> h = i &lt; n ? a[i] : <span class="num">0</span>;</span><span class="ln">  <span class="kw">while</span> (st.peek() != <span class="num">-1</span> &amp;&amp;</span><span class="ln">      a[st.peek()] &gt;= h) {</span><span class="ln">    <span class="kw">int</span> top = a[st.pop()];</span><span class="ln">    <span class="kw">int</span> w = i - st.peek() - <span class="num">1</span>;</span><span class="ln">    best = Math.max(best, top * w);</span><span class="ln">  }</span><span class="ln">  st.push(i);</span><span class="ln">}</span></pre>
+<!-- 6 · THE TURN IN MOTION, part 1 (4 steps): taller bars wait on a stack -->
+<div class="card" data-steps="3">
+  <div class="kit" data-kit="bars" data-values="2,1,5,6,2,3" data-index
+       data-stack="0|1|1,2|1,2,3" data-ptr-i="blue|below|0,1,2,3"
+       data-rect="-,0-0:2,-"></div>
+  <div class="caption">
+    <p class="pen blue" data-only="0">bar 2 waits on a stack</p>
+    <p class="pen" data-only="1">shorter 1 closes 2: area 2</p>
+    <p class="pen blue" data-only="2">taller? it just waits</p>
+    <p class="pen blue" data-only="3">6 waits on top of 5</p>
+  </div>
 </div>
 
-<!-- 8 · HIGHLIGHT (2 steps). 12 lines, no caption. -->
-<div class="card" data-steps="1">
-  <pre class="code"><span class="ln"><span class="kw">var</span> st = <span class="kw">new</span> <span class="ty">ArrayDeque</span>&lt;<span class="ty">Integer</span>&gt;();</span><span class="ln"><span class="kw">int</span> best = <span class="num">0</span>; st.push(<span class="num">-1</span>);</span><span class="ln"><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt;= n; i++) {</span><span class="ln">  <span class="kw">int</span> h = i &lt; n ? a[i] : <span class="num">0</span>;</span><span class="ln">  <span class="kw">while</span> (st.peek() != <span class="num">-1</span> &amp;&amp;</span><span class="ln">      a[st.peek()] &gt;= h) {</span><span class="ln" data-mark-from="1">    <span class="kw">int</span> top = a[st.pop()];</span><span class="ln" data-mark-from="1">    <span class="kw">int</span> w = i - st.peek() - <span class="num">1</span>;</span><span class="ln">    best = Math.max(best, top * w);</span><span class="ln">  }</span><span class="ln">  st.push(i);</span><span class="ln">}</span></pre>
+<!-- 7 · THE TURN IN MOTION, part 2 (4 steps): a short bar closes the taller ones -->
+<div class="card" data-steps="3">
+  <div class="kit" data-kit="bars" data-values="2,1,5,6,2,3" data-index
+       data-stack="1,2,3|1,2|1|1,4" data-ptr-i="blue|below|4"
+       data-rect="-,3-3:6,2-3:5,-" data-rect-label="-,-,5 × 2 = 10,-"
+       data-good="2@2, 3@2"></div>
+  <div class="caption">
+    <p class="pen" data-only="0">2 arrives: it is shorter</p>
+    <p class="pen" data-only="1">pop 6: width 1, area 6</p>
+    <p class="pen good" data-only="2">pop 5: width 2, area 10</p>
+    <p class="pen blue" data-only="3">2 waits. best stays 10</p>
+  </div>
+</div>
+
+<!-- 8 · CODE. 12 lines, no caption. -->
+<div class="card">
+  <pre class="code"><span class="ln"><span class="kw">var</span> st = <span class="kw">new</span> <span class="ty">ArrayDeque</span>&lt;<span class="ty">Integer</span>&gt;();</span><span class="ln"><span class="kw">int</span> best = <span class="num">0</span>; st.push(<span class="num">-1</span>);</span><span class="ln"><span class="kw">for</span> (<span class="kw">int</span> i = <span class="num">0</span>; i &lt;= n; i++) {</span><span class="ln">  <span class="kw">int</span> h = i &lt; n ? a[i] : <span class="num">0</span>;</span><span class="ln">  <span class="kw">while</span> (st.peek() != <span class="num">-1</span> &amp;&amp;</span><span class="ln">      a[st.peek()] &gt;= h) {</span><span class="ln">    <span class="kw">int</span> top = a[st.pop()];</span><span class="ln">    <span class="kw">int</span> w = i - st.peek() - <span class="num">1</span>;</span><span class="ln">    best = Math.max(best, top * w);</span><span class="ln">  }</span><span class="ln">  st.push(i);</span><span class="ln">}</span></pre>
 </div>
 
 <!-- 9 · COMPARE -->
@@ -555,7 +594,7 @@
 
 <!-- 10 · POINT -->
 <div class="card">
-  <p class="claim">A pop is the moment an answer becomes <span class="hl">final</span>.</p>
+  <p class="claim">A pop makes an answer <span class="hl">final</span>.</p>
   <p class="sub">That's what the monotonic stack tests. LeetCode 84.</p>
 </div>
 
@@ -872,6 +911,32 @@
       }
     };
 
+    // Per-step "l-r" ranges (with ":h" when withH), "-" = none.
+    function ranges(el, attr, n, withH) {
+      var out = [], raw = list(el.getAttribute(attr));
+      for (var w = 0; w < raw.length; w++) {
+        if (raw[w] === '-') { out.push(null); continue; }
+        var m = (withH ? /^(\d+)-(\d+):(\d+)$/ : /^(\d+)-(\d+)$/).exec(raw[w]);
+        if (!m) err(attr + ': "' + raw[w] + '" is not ' + (withH ? 'l-r:h' : 'l-r') + ' or -');
+        var l = parseInt(m[1], 10), r = parseInt(m[2], 10);
+        if (l > r || r >= n) err(attr + ': ' + raw[w] + ' is outside cells 0-' + (n - 1));
+        out.push({ l: l, r: r, h: withH ? parseInt(m[3], 10) : 0, raw: raw[w] });
+      }
+      return out;
+    }
+
+    // Moves a band rect over slots l..r for this step, or hides it.
+    function stepBand(band, rs, step, x0, pitch) {
+      var wv = at(rs, step);
+      cls(band, 'kit-off', !wv);
+      if (!wv) return null;
+      band.setAttribute('x', x0 + wv.l * pitch);
+      band.setAttribute('width', (wv.r - wv.l + 1) * pitch);
+      band.setAttribute('data-l', wv.l);
+      band.setAttribute('data-r', wv.r);
+      return wv;
+    }
+
     /* ── array: up to 10 touching cells, 34 wide, 44 tall ──
        data-values="2,7,1"  data-index (index row under the cells)
        data-window="0-2,1-3,-" highlighter band over cells l..r per step
@@ -887,18 +952,11 @@
         var ms = marks(el, slotTarget(n));
         var showIndex = el.hasAttribute('data-index');
 
-        var win = [], wraw = list(el.getAttribute('data-window'));
-        for (var w = 0; w < wraw.length; w++) {
-          if (wraw[w] === '-') { win.push(null); continue; }
-          var wm = /^(\d+)-(\d+)$/.exec(wraw[w]);
-          if (!wm) err('data-window: "' + wraw[w] + '" is not l-r or -');
-          var l = parseInt(wm[1], 10), r = parseInt(wm[2], 10);
-          if (l > r || r >= n) err('data-window: ' + wraw[w] + ' is outside cells 0-' + (n - 1));
-          win.push({ l: l, r: r });
-        }
+        var win = ranges(el, 'data-window', n, false);
 
+        var ls = linkedStack(el, n, vs);
         var fig = figure(el, 'Array ' + vs.join(', '));
-        var x0 = (360 - n * CELL) / 2;
+        var x0 = ((ls ? LS_WIDTH : 360) - n * CELL) / 2;
         var cx0 = x0 + CELL / 2;
 
         for (var i = 0; i < n; i++) {
@@ -912,7 +970,9 @@
         if (win.length) band = svg('rect', { 'class': 'win', y: 80, height: 52, rx: 3, x: x0, width: CELL }, fig);
         for (var k = 0; k < ps.length; k++) drawPointer(fig, ps[k], cx0, showIndex ? 154 : 133);
 
-        el._kit = { ptrs: ps, marks: ms, win: win, band: band, x0: x0 };
+        if (ls) drawLinkedStack(fig, ls);
+
+        el._kit = { ptrs: ps, marks: ms, win: win, band: band, x0: x0, ls: ls, n: n };
         blocks.array.step(el, 0);
       },
 
@@ -920,16 +980,204 @@
         var st = el._kit;
         if (!st) return;
         stepPointers(st.ptrs, step, CELL);
-        if (st.band) {
-          var wv = at(st.win, step);
-          cls(st.band, 'kit-off', !wv);
-          if (wv) {
-            st.band.setAttribute('x', st.x0 + wv.l * CELL);
-            st.band.setAttribute('width', (wv.r - wv.l + 1) * CELL);
-            st.band.setAttribute('data-l', wv.l);
-            st.band.setAttribute('data-r', wv.r);
+        if (st.band) stepBand(st.band, st.win, step, st.x0, CELL);
+        if (st.ls) stepLinkedStack(st.ls, step, st.n, function (i) { return slotEl(el, i); });
+        applyMarks(st.marks, step, function (t) { return slotEl(el, t); });
+      }
+    };
+
+    /* ── Linked stack: data-stack="1|1,2|1,2,3" on array and bars ──
+       One state per step, items bottom to top, each an INDEX into the
+       cells/bars; "-" is empty. Drawn as a column at the right (x 288-350)
+       showing each item's value (its bar is outlined blue). Input
+       elements on the stack get "onstack"; an item that left the stack this
+       step stays as a faded "gone" ghost above the stack for that step, and
+       its input element gets "popped". At most 8 inputs, 6 items. */
+    var LS_INPUT_MAX = 8, LS_WIDTH = 280;
+
+    function linkedStack(el, n, vals) {
+      var raw = el.getAttribute('data-stack');
+      if (raw === null) return null;
+      if (n > LS_INPUT_MAX) err('data-stack allows max ' + LS_INPUT_MAX + ' cells or bars, got ' + n);
+      var parts = raw.split('|'), all = [], total = 1;
+      for (var k = 0; k < parts.length; k++) {
+        var items = list(trim(parts[k]) === '-' ? '' : parts[k]);
+        if (items.length > SQ_MAX) err('data-stack has ' + items.length + ' items in step ' + k + ', max ' + SQ_MAX);
+        var idx = [];
+        for (var j = 0; j < items.length; j++) {
+          if (!/^\d+$/.test(items[j])) err('data-stack: "' + items[j] + '" is not an index');
+          var v = parseInt(items[j], 10);
+          if (v >= n) err('data-stack: index ' + v + ' is past the last slot (' + (n - 1) + ')');
+          idx.push(v);
+        }
+        all.push(idx);
+      }
+      // Slots needed: current items plus the ghosts of this step's pops.
+      for (k = 0; k < all.length; k++) {
+        var d = lsDiff(k > 0 ? all[k - 1] : null, all[k]);
+        total = Math.max(total, all[k].length + d.popped.length);
+      }
+      return { states: all, vals: vals, total: total };
+    }
+
+    // Common prefix by position: what left (popped) and what arrived.
+    function lsDiff(prev, cur) {
+      if (!prev) return { keep: cur.length, popped: [] };
+      var p = 0;
+      while (p < prev.length && p < cur.length && prev[p] === cur[p]) p++;
+      return { keep: p, popped: prev.slice(p).reverse() };
+    }
+
+    // The column: x 288-352, floor at y 172, "stack" written under it.
+    function drawLinkedStack(fig, ls) {
+      var pitch = Math.min(28, Math.floor(166 / ls.total)), slots = [];
+      svg('line', { 'class': 'floor', x1: 284, y1: 172, x2: 356, y2: 172 }, fig);
+      text('stack', { 'class': 'idx', x: 320, y: 190 }, fig);
+      for (var i = 0; i < ls.total; i++) {
+        var y = 172 - (i + 1) * pitch + 2;
+        var g = svg('g', { 'class': 'nd sitem', 'data-sitem': i }, fig);
+        svg('rect', { x: 290, y: y, width: 60, height: pitch - 3, rx: 4 }, g);
+        var t = text('', { x: 320, y: y + pitch / 2 + 5 }, g);
+        svg('line', { 'class': 'strike', x1: 296, y1: y + pitch / 2 - 1, x2: 344, y2: y + pitch / 2 - 1 }, g);
+        slots.push({ g: g, t: t });
+      }
+      ls.slots = slots;
+    }
+
+    // inputEl(i) returns the i-th cell/bar group.
+    function stepLinkedStack(ls, step, n, inputEl) {
+      var s = Math.max(0, Math.min(step, ls.states.length - 1));
+      var cur = ls.states[s];
+      var d = lsDiff(s > 0 ? ls.states[s - 1] : null, cur);
+      var on = {}, gone = {}, k;
+      for (k = 0; k < cur.length; k++) on[cur[k]] = true;
+      for (k = 0; k < d.popped.length; k++) if (!on[d.popped[k]]) gone[d.popped[k]] = true;
+      for (k = 0; k < n; k++) {
+        cls(inputEl(k), 'onstack', !!on[k]);
+        cls(inputEl(k), 'popped', !!gone[k]);
+      }
+      for (k = 0; k < ls.slots.length; k++) {
+        var sl = ls.slots[k], item = null, ghost = false;
+        if (k < cur.length) item = cur[k];
+        else if (k - cur.length < d.popped.length) { item = d.popped[k - cur.length]; ghost = true; }
+        cls(sl.g, 'kit-off', item === null);
+        cls(sl.g, 'gone', ghost);
+        cls(sl.g, 'lit', s > 0 && !ghost && item !== null && k >= d.keep);
+        if (item !== null) sl.t.textContent = ls.vals[item];
+      }
+    }
+
+    /* ── bars: a histogram, bars on a baseline, tallest fills the plot ──
+       data-values="2,1,5,6"  non-negative integers, <=10 bars
+       data-index  data-window (as array)  pointers: below only
+       data-rect="-,2-3:5"  shaded rectangle over bars l..r, height h
+       data-rect-label="-,5 × 2 = 10"  <=14 chars, per step
+       data-good / data-bad by bar index */
+    var BARS_MAX = 10, BAR_PITCH_MAX = 52, BAR_GAP = 6, BAR_BASE = 140, BAR_TOP = 26, LABEL_MAX = 14;
+
+    // Bar geometry shared with overlays (rect, water, linked stack).
+    // Bars widen to fill the width available (up to 52 units each).
+    function barGeom(n, maxVal, width) {
+      var pitch = Math.min(BAR_PITCH_MAX, Math.floor((width - 24) / n));
+      var x0 = (width - n * pitch) / 2;
+      return { x0: x0, pitch: pitch, base: BAR_BASE, unit: (BAR_BASE - BAR_TOP) / Math.max(1, maxVal) };
+    }
+
+    function barHeight(g, v) {
+      if (v === 0) return 4;
+      return Math.max(10, v * g.unit);
+    }
+
+    blocks.bars = {
+      render: function (el) {
+        var vs = values(el, 3, 'bars'), nums = [], maxVal = 0, k;
+        var n = vs.length;
+        if (n > BARS_MAX) err('bars has ' + n + ' bars, max ' + BARS_MAX);
+        for (k = 0; k < n; k++) {
+          if (!/^\d{1,3}$/.test(vs[k])) err('bars value "' + vs[k] + '" is not a whole number 0-999');
+          nums.push(parseInt(vs[k], 10));
+          if (nums[k] > maxVal) maxVal = nums[k];
+        }
+        var ps = pointers(el, n);
+        for (k = 0; k < ps.length; k++) if (ps[k].side !== 'below') err('bars pointers must be below');
+        var ms = marks(el, slotTarget(n));
+        var win = ranges(el, 'data-window', n, false);
+        var rects = ranges(el, 'data-rect', n, true);
+        for (k = 0; k < rects.length; k++) {
+          if (!rects[k]) continue;
+          var lo = Infinity;
+          for (var b = rects[k].l; b <= rects[k].r; b++) lo = Math.min(lo, nums[b]);
+          if (rects[k].h > lo) err('data-rect: ' + rects[k].raw + ' is taller than the shortest bar (' + lo + ')');
+        }
+        var labels = list(el.getAttribute('data-rect-label'));
+        for (k = 0; k < labels.length; k++) {
+          if (labels[k].length > LABEL_MAX) err('data-rect-label "' + labels[k] + '" is over ' + LABEL_MAX + ' characters');
+        }
+        var showIndex = el.hasAttribute('data-index');
+        var ls = linkedStack(el, n, vs);
+
+        var geom = barGeom(n, maxVal, ls ? LS_WIDTH : 360);
+        // A label must sit inside its rectangle (pen font, ~7.5 units a char).
+        for (k = 0; k < labels.length; k++) {
+          var rk = at(rects, k);
+          if (!rk || labels[k] === '-') continue;
+          var room = (rk.r - rk.l + 1) * geom.pitch - 8;
+          if (labels[k].length * 7.5 > room) err('data-rect-label "' + labels[k] + '" is wider than its rectangle ' + rk.raw + '; drop it or widen the rectangle');
+        }
+        var fig = figure(el, 'Bars ' + vs.join(', '));
+        var band = null;
+        var P = geom.pitch, bw = P - BAR_GAP;
+        if (win.length) band = svg('rect', { 'class': 'win', y: BAR_TOP - 16, height: BAR_BASE - BAR_TOP + 20, rx: 3, x: geom.x0, width: P }, fig);
+        for (var i = 0; i < n; i++) {
+          var h = barHeight(geom, nums[i]);
+          var x = geom.x0 + i * P + BAR_GAP / 2;
+          var g = svg('g', { 'class': 'nd bar', 'data-slot': i }, fig);
+          svg('rect', { x: x, y: BAR_BASE - h, width: bw, height: h, rx: 2 }, g);
+          text(vs[i], { 'class': 'bar-val', x: x + bw / 2, y: BAR_BASE - h - 6 }, g);
+          if (showIndex) text(String(i), { 'class': 'idx', x: x + bw / 2, y: BAR_BASE + 17 }, fig);
+        }
+        svg('line', { 'class': 'floor', x1: geom.x0 - 6, y1: BAR_BASE, x2: geom.x0 + n * P + 6, y2: BAR_BASE }, fig);
+
+        var area = null, areaLab = null;
+        if (rects.length) {
+          area = svg('rect', { 'class': 'area', x: 0, y: 0, width: 0, height: 0 }, fig);
+          areaLab = text('', { 'class': 'area-lab', x: 0, y: 0 }, fig);
+        }
+        for (k = 0; k < ps.length; k++) drawPointer(fig, ps[k], geom.x0 + P / 2, showIndex ? 162 : 146);
+        if (ls) drawLinkedStack(fig, ls);
+
+        el._kit = { ptrs: ps, marks: ms, win: win, band: band, rects: rects, labels: labels,
+                    area: area, areaLab: areaLab, geom: geom, nums: nums, ls: ls, n: n };
+        blocks.bars.step(el, 0);
+      },
+
+      step: function (el, step) {
+        var st = el._kit;
+        if (!st) return;
+        var g = st.geom;
+        stepPointers(st.ptrs, step, g.pitch);
+        if (st.band) stepBand(st.band, st.win, step, g.x0, g.pitch);
+        if (st.area) {
+          var rv = at(st.rects, step);
+          var lab = at(st.labels, step);
+          cls(st.area, 'kit-off', !rv);
+          cls(st.areaLab, 'kit-off', !rv || !lab || lab === '-');
+          if (rv) {
+            var hh = rv.h * g.unit, ax = g.x0 + rv.l * g.pitch + 1, aw = (rv.r - rv.l + 1) * g.pitch - 2;
+            st.area.setAttribute('x', ax);
+            st.area.setAttribute('width', aw);
+            st.area.setAttribute('y', BAR_BASE - hh);
+            st.area.setAttribute('height', hh);
+            st.area.setAttribute('data-l', rv.l);
+            st.area.setAttribute('data-r', rv.r);
+            st.area.setAttribute('data-h', rv.h);
+            st.areaLab.textContent = lab && lab !== '-' ? lab : '';
+            st.areaLab.setAttribute('x', ax + aw / 2);
+            // Inside the rectangle when it is tall enough, else just above it.
+            st.areaLab.setAttribute('y', hh >= 30 ? BAR_BASE - hh / 2 + 7 : BAR_BASE - hh - 8);
           }
         }
+        if (st.ls) stepLinkedStack(st.ls, step, st.n, function (i) { return slotEl(el, i); });
         applyMarks(st.marks, step, function (t) { return slotEl(el, t); });
       }
     };
